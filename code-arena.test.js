@@ -123,3 +123,20 @@ test('curated snippets classify structural constructs and highlight literal mark
     assert.ok(tokens.some(t => t.kind === kind && t.value === value), kind);
   }
 });
+
+test('deletion-only fallback diffs never count attempts or erase mistakes; replacement counts once', () => {
+  const tracker = createAttemptTracker('if x', 'python');
+  const record = (previous, current, selection = null) => {
+    const edit = getInsertion(previous, current, selection);
+    tracker.record(edit.start, edit.inserted);
+  };
+  record('', 'x');
+  record('x', '');
+  record('', 'i');
+  record('i', 'if');
+  record('if', 'i');
+  record('i', 'if');
+  assert.deepEqual(tracker.snapshot().keyword, {attempts: 4, errors: 1});
+  record('if', 'ix', {start: 1, end: 2});
+  assert.deepEqual(tracker.snapshot().keyword, {attempts: 5, errors: 2});
+});

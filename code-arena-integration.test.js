@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createAttemptTracker, getInsertion } from './code-arena-core.js';
 
 class MockElement extends EventTarget {
   constructor(id = '') {
@@ -197,4 +198,39 @@ test('Shift+Tab, modified Tab, and Tab outside leading whitespace retain browser
   assert.equal(pressTab(app), false);
   api.cancelLearningSession();
   assert.equal(pressTab(app), false);
+});
+
+test('Backspace and retyping preserve the original error and count the correction once', () => {
+  const app = loadTypingEngine(), api = app.window.BrokenKeyTyping, done = [];
+  const source = 'if', tracker = createAttemptTracker(source, 'python');
+  api.startCodeSession(source, options(source, done, (previous, current, selection) => {
+    const edit = getInsertion(previous, current, selection);
+    tracker.record(edit.start, edit.inserted);
+  }));
+  type(app, 'x');
+  assert.deepEqual(tracker.snapshot().keyword, {attempts: 1, errors: 1});
+  type(app, '', 'deleteContentBackward');
+  assert.equal(app.elements.get('mistakes').textContent, 0);
+  assert.deepEqual(tracker.snapshot().keyword, {attempts: 1, errors: 1});
+  type(app, 'i');
+  type(app, 'if');
+  assert.deepEqual(tracker.snapshot().keyword, {attempts: 3, errors: 1});
+  assert.equal(done.length, 1);
+  api.cancelCodeSession();
+});
+test('forward, selection and word deletion plus undo/redo never add character attempts', () => {
+  const app = loadTypingEngine(), api = app.window.BrokenKeyTyping, edits = [];
+  api.startCodeSession('abcdef', options('abcdef', [], (...args) => edits.push(args)));
+  type(app, 'a'); type(app, 'ab'); type(app, 'abc');
+  const count = edits.length;
+  type(app, 'ac', 'deleteContentForward');
+  type(app, 'a', 'deleteByCut');
+  type(app, '', 'deleteWordBackward');
+  type(app, 'a', 'historyUndo');
+  type(app, '', 'historyRedo');
+  assert.equal(edits.length, count);
+  type(app, 'b');
+  assert.equal(edits.length, count + 1);
+  assert.deepEqual(edits.at(-1).slice(0, 2), ['', 'b']);
+  api.cancelCodeSession();
 });

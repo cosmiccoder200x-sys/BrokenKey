@@ -15,3 +15,11 @@ The first implementation slice contains the original curated snippets (four lang
 Lexical categories are not full-language parsers or compiler diagnostics: advanced constructs such as JavaScript regex literals, C++ raw strings and Python contextual keywords may require additional lexical rules if added to the curated corpus.
 
 Code practice supports native Tab for indentation through the same validated insertion path as the on-screen button. Shift+Tab and Tab outside leading whitespace retain focus navigation; normal typing and Learn Mode are unaffected.
+
+## Review clarification: deletion and attempt analytics (PR #62)
+
+Attempt analytics are cumulative character-insertion metrics, not a count of physical key presses. Backspace, Delete, selection deletion, word deletion and cut update the editor and the existing live buffer metrics without adding attempts or subtracting previous attempts/errors. Undo/redo input events are excluded from attempt counters. Accepted replacement text counts only inserted characters, and retyping a corrected character adds another attempt. For keyboards without beforeinput, a deletion-only diff has an empty insertion and is a no-op. Example: typing x instead of i, deleting x, then typing i gives two attempts and one error (50% attempt accuracy), even though the current buffer is correct. No storage schema change is needed. Exact-match completion still applies.
+
+Browser verification is tracked separately from the DOM-mock regression suite. Desktop and mobile viewport emulation should be reported as such; it does not constitute testing on physical Android/iOS devices.
+
+PR #33 (Typing Analytics) is another overlap boundary: this feature adds only code-construct attempts and language-specific recommendations, not a replacement general analytics engine.

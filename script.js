@@ -455,7 +455,10 @@ function handleInput(event) {
     const selection = codeSession.selection;
     codeSession.previous = typed;
     codeSession.selection = null;
-    if (event?.inputType !== 'historyUndo' && event?.inputType !== 'historyRedo') {
+    // Deletions update the current buffer, but are not new character attempts.
+    // Previously recorded errors remain; typing a replacement counts again.
+    const inputType = event?.inputType || '';
+    if (!inputType.startsWith('delete') && inputType !== 'historyUndo' && inputType !== 'historyRedo') {
       codeSession.onInput?.(previous, typed, selection);
     }
   }

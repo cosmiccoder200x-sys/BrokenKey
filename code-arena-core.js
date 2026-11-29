@@ -60,6 +60,8 @@ export function createAttemptTracker(source, language) {
   for (const token of tokens) for (let i = token.start; i < token.end; i++) positions[i] = token.kind;
   const counts = emptyCounts();
   return {
+    // Empty insertions (including deletion-only fallback diffs) are no-ops.
+    // Counts are cumulative and are never reduced by editing the buffer.
     record(start, inserted) {
       if (!Number.isSafeInteger(start) || start < 0 || typeof inserted !== 'string') return;
       for (let i = 0; i < inserted.length && start + i < source.length; i++) {
